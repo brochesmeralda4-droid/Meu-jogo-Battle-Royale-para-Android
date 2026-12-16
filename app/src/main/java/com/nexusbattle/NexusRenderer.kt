@@ -16,66 +16,36 @@ import kotlin.math.sqrt
 class NexusRenderer : GLSurfaceView.Renderer {
 
     var health = 100
-        private set
     var armor = 0
-        private set
     var ammo = 30
-        private set
     var ammoPacks = 2
-        private set
     var medkits = 2
-        private set
-
     var targetsRemaining = 4
-        private set
 
     var selectedWeapon = "RIFLE"
-        private set
     var selectedMode = "SOLO"
-        private set
     var selectedCharacter = "NOVA"
-        private set
     var graphicsQuality = "LEVE"
-        private set
 
     var matchStarted = false
-        private set
     var matchFinished = false
-        private set
     var matchMessage = "ESCOLHA UM MODO"
-        private set
     var inventoryOpen = false
-        private set
 
     var mapArea = "VALE CENTRAL"
-        private set
     var zoneSeconds = 180
-        private set
     var zoneRadius = 25f
-        private set
     var dropPhase = "AVIÃO"
-        private set
     var playerMapX = 0f
-        private set
     var playerMapZ = 0f
-        private set
 
     var nearDoor = false
-        private set
     var doorOpen = false
-        private set
 
     var totalKills = 0
-        private set
     var totalWins = 0
-        private set
     var totalMatches = 0
-        private set
     var totalLosses = 0
-        private set
-
-    private var matchKills = 0
-    private var resultCounted = false
 
     private var playerX = 0f
     private var playerZ = 0f
@@ -86,25 +56,23 @@ class NexusRenderer : GLSurfaceView.Renderer {
     private var moveY = 0f
     private var lookDelta = 0f
 
-    private var jumpRequested = false
-    private var fireRequested = false
-    private var reloadRequested = false
-
-    private var jumpVelocity = 0f
-    private var grounded = true
     private var ticks = 0
     private var fireCooldown = 0
     private var reloadTicks = 0
     private var zoneDamageTicks = 0
 
-    private var weaponIndex = 1
+    private var jumpRequested = false
+    private var fireRequested = false
+    private var reloadRequested = false
+    private var jumpVelocity = 0f
+    private var grounded = true
 
-    private val weaponNames = listOf(
-        "PISTOLA",
-        "RIFLE",
-        "PRECISAO",
-        "SMG",
-        "ESCOPETA"
+    private var weaponIndex = 1
+    private var matchKills = 0
+    private var resultCounted = false
+
+    private val weapons = listOf(
+        "PISTOLA", "RIFLE", "PRECISAO", "SMG", "ESCOPETA"
     )
 
     private val magazines = listOf(12, 30, 5, 40, 8)
@@ -146,25 +114,27 @@ class NexusRenderer : GLSurfaceView.Renderer {
     private var matrixHandle = 0
     private var colorHandle = 0
 
-    private val cube: FloatBuffer = makeBuffer(floatArrayOf(
-        -0.5f,-0.5f,0.5f, 0.5f,-0.5f,0.5f, 0.5f,0.5f,0.5f,
-        -0.5f,-0.5f,0.5f, 0.5f,0.5f,0.5f, -0.5f,0.5f,0.5f,
+    private val cube = makeBuffer(
+        floatArrayOf(
+            -0.5f,-0.5f,0.5f, 0.5f,-0.5f,0.5f, 0.5f,0.5f,0.5f,
+            -0.5f,-0.5f,0.5f, 0.5f,0.5f,0.5f, -0.5f,0.5f,0.5f,
 
-        0.5f,-0.5f,-0.5f, -0.5f,-0.5f,-0.5f, -0.5f,0.5f,-0.5f,
-        0.5f,-0.5f,-0.5f, -0.5f,0.5f,-0.5f, 0.5f,0.5f,-0.5f,
+            0.5f,-0.5f,-0.5f, -0.5f,-0.5f,-0.5f, -0.5f,0.5f,-0.5f,
+            0.5f,-0.5f,-0.5f, -0.5f,0.5f,-0.5f, 0.5f,0.5f,-0.5f,
 
-        -0.5f,-0.5f,-0.5f, -0.5f,-0.5f,0.5f, -0.5f,0.5f,0.5f,
-        -0.5f,-0.5f,-0.5f, -0.5f,0.5f,0.5f, -0.5f,0.5f,-0.5f,
+            -0.5f,-0.5f,-0.5f, -0.5f,-0.5f,0.5f, -0.5f,0.5f,0.5f,
+            -0.5f,-0.5f,-0.5f, -0.5f,0.5f,0.5f, -0.5f,0.5f,-0.5f,
 
-        0.5f,-0.5f,0.5f, 0.5f,-0.5f,-0.5f, 0.5f,0.5f,-0.5f,
-        0.5f,-0.5f,0.5f, 0.5f,0.5f,-0.5f, 0.5f,0.5f,0.5f,
+            0.5f,-0.5f,0.5f, 0.5f,-0.5f,-0.5f, 0.5f,0.5f,-0.5f,
+            0.5f,-0.5f,0.5f, 0.5f,0.5f,-0.5f, 0.5f,0.5f,0.5f,
 
-        -0.5f,0.5f,0.5f, 0.5f,0.5f,0.5f, 0.5f,0.5f,-0.5f,
-        -0.5f,0.5f,0.5f, 0.5f,0.5f,-0.5f, -0.5f,0.5f,-0.5f,
+            -0.5f,0.5f,0.5f, 0.5f,0.5f,0.5f, 0.5f,0.5f,-0.5f,
+            -0.5f,0.5f,0.5f, 0.5f,0.5f,-0.5f, -0.5f,0.5f,-0.5f,
 
-        -0.5f,-0.5f,-0.5f, 0.5f,-0.5f,-0.5f, 0.5f,-0.5f,0.5f,
-        -0.5f,-0.5f,-0.5f, 0.5f,-0.5f,0.5f, -0.5f,-0.5f,0.5f
-    ))
+            -0.5f,-0.5f,-0.5f, 0.5f,-0.5f,-0.5f, 0.5f,-0.5f,0.5f,
+            -0.5f,-0.5f,-0.5f, 0.5f,-0.5f,0.5f, -0.5f,-0.5f,0.5f
+        )
+    )
 
     init {
         resetMatch()
@@ -177,7 +147,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
         GLES20.glClearColor(0.48f, 0.70f, 0.82f, 1f)
         GLES20.glEnable(GLES20.GL_DEPTH_TEST)
 
-        val vertexShader = """
+        val vertex = """
             uniform mat4 uMvp;
             attribute vec4 aPosition;
 
@@ -186,7 +156,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
             }
         """.trimIndent()
 
-        val fragmentShader = """
+        val fragment = """
             precision mediump float;
             uniform vec4 uColor;
 
@@ -195,7 +165,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
             }
         """.trimIndent()
 
-        program = createProgram(vertexShader, fragmentShader)
+        program = createProgram(vertex, fragment)
 
         positionHandle = GLES20.glGetAttribLocation(
             program, "aPosition"
@@ -240,10 +210,8 @@ class NexusRenderer : GLSurfaceView.Renderer {
             updateGame()
         }
 
-        val cameraDistance = 6f
-
-        val cameraX = playerX - sin(yaw) * cameraDistance
-        val cameraZ = playerZ + cos(yaw) * cameraDistance
+        val cameraX = playerX - sin(yaw) * 6f
+        val cameraZ = playerZ + cos(yaw) * 6f
 
         Matrix.setLookAtM(
             view, 0,
@@ -317,31 +285,24 @@ class NexusRenderer : GLSurfaceView.Renderer {
 
         if (reloadTicks > 0) {
             reloadTicks--
-
             if (reloadTicks == 0) {
                 ammo = magazines[weaponIndex]
             }
         }
 
-        if (fireCooldown > 0) {
-            fireCooldown--
-        }
+        if (fireCooldown > 0) fireCooldown--
 
         val forwardX = sin(yaw)
         val forwardZ = -cos(yaw)
         val rightX = cos(yaw)
         val rightZ = sin(yaw)
 
-        val speed = 0.085f
-
         playerX = (
-            playerX +
-                (rightX * moveX - forwardX * moveY) * speed
+            playerX + (rightX * moveX - forwardX * moveY) * 0.085f
         ).coerceIn(-34f, 34f)
 
         playerZ = (
-            playerZ +
-                (rightZ * moveX - forwardZ * moveY) * speed
+            playerZ + (rightZ * moveX - forwardZ * moveY) * 0.085f
         ).coerceIn(-34f, 34f)
 
         playerMapX = playerX
@@ -414,29 +375,10 @@ class NexusRenderer : GLSurfaceView.Renderer {
     }
 
     private fun drawMap() {
-        drawCube(
-            -16f, 0.3f, -15f,
-            9f, 1f, 7f,
-            0.42f, 0.44f, 0.48f
-        )
-
-        drawCube(
-            17f, 0.3f, -16f,
-            10f, 1f, 8f,
-            0.48f, 0.40f, 0.28f
-        )
-
-        drawCube(
-            -17f, 0.3f, 16f,
-            8f, 1f, 7f,
-            0.36f, 0.40f, 0.45f
-        )
-
-        drawCube(
-            17f, 0.3f, 16f,
-            8f, 1f, 7f,
-            0.48f, 0.48f, 0.40f
-        )
+        drawCube(-16f, 0.3f, -15f, 9f, 1f, 7f, 0.42f, 0.44f, 0.48f)
+        drawCube(17f, 0.3f, -16f, 10f, 1f, 8f, 0.48f, 0.40f, 0.28f)
+        drawCube(-17f, 0.3f, 16f, 8f, 1f, 7f, 0.36f, 0.40f, 0.45f)
+        drawCube(17f, 0.3f, 16f, 8f, 1f, 7f, 0.48f, 0.48f, 0.40f)
 
         drawCube(
             0f, -0.35f, 0f,
@@ -637,11 +579,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
         resultCounted = true
         totalMatches++
 
-        if (won) {
-            totalWins++
-        } else {
-            totalLosses++
-        }
+        if (won) totalWins++ else totalLosses++
     }
 
     fun loadProfile(
@@ -684,8 +622,8 @@ class NexusRenderer : GLSurfaceView.Renderer {
     }
 
     fun cycleWeapon() {
-        weaponIndex = (weaponIndex + 1) % weaponNames.size
-        selectedWeapon = weaponNames[weaponIndex]
+        weaponIndex = (weaponIndex + 1) % weapons.size
+        selectedWeapon = weapons[weaponIndex]
         ammo = magazines[weaponIndex]
         reloadTicks = 0
     }
@@ -695,9 +633,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
     }
 
     fun toggleDoor() {
-        if (nearDoor) {
-            doorOpen = !doorOpen
-        }
+        if (nearDoor) doorOpen = !doorOpen
     }
 
     fun cycleGraphicsQuality() {
@@ -719,12 +655,11 @@ class NexusRenderer : GLSurfaceView.Renderer {
         health = 100
         armor = 0
         ammo = 30
-
         ammoPacks = 2
         medkits = 2
 
         weaponIndex = 1
-        selectedWeapon = weaponNames[weaponIndex]
+        selectedWeapon = weapons[weaponIndex]
 
         playerX = 0f
         playerZ = 0f
@@ -822,16 +757,11 @@ class NexusRenderer : GLSurfaceView.Renderer {
         Matrix.translateM(model, 0, x, y, z)
         Matrix.scaleM(model, 0, sx, sy, sz)
 
-        Matrix.multiplyMM(
-            mvp, 0,
-            vp, 0,
-            model, 0
-        )
+        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
 
         GLES20.glUseProgram(program)
 
         cube.position(0)
-
         GLES20.glEnableVertexAttribArray(positionHandle)
 
         GLES20.glVertexAttribPointer(
@@ -844,4 +774,44 @@ class NexusRenderer : GLSurfaceView.Renderer {
         )
 
         GLES20.glUniformMatrix4fv(
-        
+            matrixHandle, 1, false, mvp, 0
+        )
+
+        GLES20.glUniform4f(
+            colorHandle, r, g, b, 1f
+        )
+
+        GLES20.glDrawArrays(
+            GLES20.GL_TRIANGLES, 0, 36
+        )
+
+        GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    private fun makeBuffer(data: FloatArray): FloatBuffer {
+        return ByteBuffer
+            .allocateDirect(data.size * 4)
+            .order(ByteOrder.nativeOrder())
+            .asFloatBuffer()
+            .apply {
+                put(data)
+                position(0)
+            }
+    }
+
+    private fun createProgram(
+        vertexSource: String,
+        fragmentSource: String
+    ): Int {
+        val vertex = loadShader(
+            GLES20.GL_VERTEX_SHADER, vertexSource
+        )
+
+        val fragment = loadShader(
+            GLES20.GL_FRAGMENT_SHADER, fragmentSource
+        )
+
+        val id = GLES20.glCreateProgram()
+
+        GLES20.glAttachShader(id, vertex)
+        GLES20.glAttachShader(id, fragme
