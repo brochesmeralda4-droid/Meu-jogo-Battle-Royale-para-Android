@@ -1,3 +1,4 @@
+
 package com.nexusbattle
 
 import android.opengl.GLES20
@@ -8,16 +9,11 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 class NexusRenderer : GLSurfaceView.Renderer {
-
-    @Volatile private var moveX = 0f
-    @Volatile private var moveY = 0f
-    @Volatile private var look = 0f
 
     @Volatile var health = 100
         private set
@@ -27,6 +23,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
         private set
     @Volatile var targetsRemaining = 4
         private set
+
     @Volatile var matchStarted = false
         private set
     @Volatile var matchFinished = false
@@ -35,6 +32,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
         private set
     @Volatile var matchMessage = "ESCOLHA UM MODO"
         private set
+
     @Volatile var ammoPacks = 1
         private set
     @Volatile var medkits = 1
@@ -47,6 +45,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
         private set
     @Volatile var selectedCharacter = "NOVA"
         private set
+
     @Volatile var zoneSeconds = 180
         private set
     @Volatile var zoneRadius = 24f
@@ -65,6 +64,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
         private set
     @Volatile var playerMapZ = 0f
         private set
+
     @Volatile var totalKills = 0
         private set
     @Volatile var totalWins = 0
@@ -76,18 +76,23 @@ class NexusRenderer : GLSurfaceView.Renderer {
     @Volatile var matchKills = 0
         private set
 
-    private var ticks = 0
-    private var yaw = 0f
+    private var moveX = 0f
+    private var moveY = 0f
+    private var look = 0f
+
     private var playerX = 0f
     private var playerZ = 0f
     private var playerY = 0f
-    private var jumpVelocity = 0f
-    private var grounded = true
+    private var yaw = 0f
+
+    private var ticks = 0
     private var fireRequested = false
     private var reloadRequested = false
     private var jumpRequested = false
-    private var reloadTicks = 0
+    private var jumpVelocity = 0f
+    private var grounded = true
     private var fireCooldown = 0
+    private var reloadTicks = 0
     private var zoneDamageTicks = 0
     private var resultCounted = false
 
@@ -189,12 +194,9 @@ class NexusRenderer : GLSurfaceView.Renderer {
         GLES20.glViewport(0, 0, width, height)
 
         Matrix.perspectiveM(
-            projection,
-            0,
-            62f,
+            projection, 0, 62f,
             width.toFloat() / height.coerceAtLeast(1),
-            0.1f,
-            130f
+            0.1f, 130f
         )
     }
 
@@ -295,11 +297,13 @@ class NexusRenderer : GLSurfaceView.Renderer {
 
         val speed = if (dropPhase == "NO CHÃO") 0.085f else 0.01f
 
-        val dx = (rightX * moveX + forwardX * -moveY) * speed
-        val dz = (rightZ * moveX + forwardZ * -moveY) * speed
+        playerX = (
+            playerX + (rightX * moveX + forwardX * -moveY) * speed
+        ).coerceIn(-34f, 34f)
 
-        playerX = (playerX + dx).coerceIn(-34f, 34f)
-        playerZ = (playerZ + dz).coerceIn(-34f, 34f)
+        playerZ = (
+            playerZ + (rightZ * moveX + forwardZ * -moveY) * speed
+        ).coerceIn(-34f, 34f)
 
         playerMapX = playerX
         playerMapZ = playerZ
@@ -330,13 +334,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
             )
 
             ammo--
-            fireCooldown = when (weaponIndex) {
-                0 -> 24
-                2 -> 36
-                3 -> 6
-                4 -> 30
-                else -> 10
-            }
+            fireCooldown = 10
         }
 
         fireRequested = false
@@ -346,7 +344,6 @@ class NexusRenderer : GLSurfaceView.Renderer {
 
         if (playerX * playerX + playerZ * playerZ >
             zoneRadius * zoneRadius) {
-
             zoneDamageTicks++
 
             if (zoneDamageTicks >= 60) {
@@ -381,14 +378,12 @@ class NexusRenderer : GLSurfaceView.Renderer {
 
         drawCube(0f, -0.42f, 0f, 3.2f, 0.12f, 75f, 0.22f, 0.23f, 0.24f)
 
-        drawCube(-17f, 0.04f, -16f, 4.8f, 0.12f, 4.8f, 0.48f, 0.40f, 0.30f)
-
-        drawCube(-19.35f, 1.35f, -16f, 0.22f, 2.7f, 4.8f, 0.55f, 0.48f, 0.39f)
-        drawCube(-14.65f, 1.35f, -16f, 0.22f, 2.7f, 4.8f, 0.55f, 0.48f, 0.39f)
-        drawCube(-17f, 1.35f, -18.35f, 4.8f, 2.7f, 0.22f, 0.55f, 0.48f, 0.39f)
-
         if (!doorOpen) {
-            drawCube(-17f, 1.05f, -13.65f, 1.25f, 2.1f, 0.12f, 0.30f, 0.18f, 0.12f)
+            drawCube(
+                -17f, 1.05f, -13.65f,
+                1.25f, 2.1f, 0.12f,
+                0.30f, 0.18f, 0.12f
+            )
         }
 
         val treeCount = when (graphicsQuality) {
@@ -400,6 +395,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
         for (i in 0 until treeCount) {
             val x = (i % 4) * 14f - 21f
             val z = (i / 4) * 20f - 10f
+
             drawCube(x, 0.5f, z, 0.3f, 1f, 0.3f, 0.34f, 0.22f, 0.12f)
             drawCube(x, 1.25f, z, 1.25f, 1.45f, 1.25f, 0.12f, 0.40f, 0.18f)
         }
@@ -408,6 +404,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
 
         for (i in 0 until markers) {
             val a = i * (2f * Math.PI.toFloat() / markers)
+
             drawCube(
                 cos(a) * zoneRadius, -0.34f, sin(a) * zoneRadius,
                 0.30f, 0.12f, 0.30f,
@@ -436,18 +433,6 @@ class NexusRenderer : GLSurfaceView.Renderer {
         )
 
         drawCube(
-            playerX, playerY + 1.86f, playerZ,
-            0.48f, 0.16f, 0.46f,
-            0.16f, 0.20f, 0.24f
-        )
-
-        drawCube(
-            playerX, playerY + 1.02f, playerZ + 0.27f,
-            0.38f, 0.52f, 0.20f,
-            0.16f, 0.20f, 0.28f
-        )
-
-        drawCube(
             playerX - 0.22f, playerY + 0.36f, playerZ,
             0.20f, 0.65f, 0.22f,
             0.10f, 0.16f, 0.28f
@@ -462,8 +447,11 @@ class NexusRenderer : GLSurfaceView.Renderer {
 
     private fun drawBots() {
         bots.filter { it.active }.forEach { bot ->
-            drawCube(bot.x, 0.72f, bot.z, 0.72f, 1.42f, 0.72f, 0.88f, 0.36f, 0.20f)
-            drawCube(bot.x, 1.52f, bot.z, 0.40f, 0.40f, 0.40f, 0.70f, 0.56f, 0.42f)
+            drawCube(
+                bot.x, 0.72f, bot.z,
+                0.72f, 1.42f, 0.72f,
+                0.88f, 0.36f, 0.20f
+            )
         }
     }
 
@@ -564,6 +552,7 @@ class NexusRenderer : GLSurfaceView.Renderer {
 
     private fun countResult(won: Boolean) {
         if (resultCounted) return
+
         resultCounted = true
         totalMatches++
 
@@ -692,7 +681,6 @@ class NexusRenderer : GLSurfaceView.Renderer {
         )
 
         shots.clear()
-
         matchFinished = false
         matchStarted = false
         inventoryOpen = false
@@ -736,4 +724,31 @@ class NexusRenderer : GLSurfaceView.Renderer {
         Matrix.scaleM(model, 0, sx, sy, sz)
         Matrix.multiplyMM(mvp, 0, vp, 0, model, 0)
 
-        GLES2
+        GLES20.glUseProgram(program)
+        GLES20.glEnableVertexAttribArray(positionHandle)
+
+        cube.position(0)
+        GLES20.glVertexAttribPointer(
+            positionHandle,
+            3,
+            GLES20.GL_FLOAT,
+            false,
+            0,
+            cube
+        )
+
+        GLES20.glUniformMatrix4fv(matrixHandle, 1, false, mvp, 0)
+        GLES20.glUniform4f(colorHandle, r, g, b, 1f)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 36)
+
+        GLES20.glDisableVertexAttribArray(positionHandle)
+    }
+
+    private fun makeBuffer(data: FloatArray): FloatBuffer {
+        return ByteBuffer
+            .allocateDirect(data.size * 4)
+            .order(ByteOrder.nativeOrder())
+            .asFloatBuffer()
+            .apply {
+                put(data)
+                position(0)
